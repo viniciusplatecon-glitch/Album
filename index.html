@@ -95,6 +95,7 @@ h2{margin:0;font-weight:300;font-size:clamp(2rem,6vw,3.2rem);letter-spacing:-.04
 .top{display:flex;justify-content:space-between;align-items:center;padding:0 14px;color:var(--muted);font-size:.72rem;letter-spacing:.2em;font-variant-numeric:tabular-nums}
 .round{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;font:inherit;font-size:1.3rem;line-height:1;color:var(--ink);background:rgba(242,241,238,.1);transition:background .2s,color .2s}
 .round:hover{background:rgba(242,241,238,.2)}
+.round svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .stage{position:relative;display:grid;place-items:center;min-height:0;padding:8px 0}
 #media{display:grid;place-items:center;width:100%;min-height:0}
 #media img{max-width:100%;max-height:calc(100vh - 140px);max-height:calc(100svh - 140px);object-fit:contain}
@@ -110,7 +111,7 @@ h2{margin:0;font-weight:300;font-size:clamp(2rem,6vw,3.2rem);letter-spacing:-.04
 .rv.in{opacity:1;transform:none}
 @keyframes imgin{from{opacity:0;transform:scale(.97)}}
 #media img,#media .ph{animation:imgin .5s cubic-bezier(.2,.7,.2,1)}
-@media (prefers-reduced-motion:reduce){#lb,#media img,#media .ph,.bg,.cta,.nav,h1::after{animation:none}.hero .l{animation:none;opacity:1;transform:none;filter:none}.rv{opacity:1;transform:none;transition:none}.open img,.open .ph{transform:none;transition:none}.contact li::before,.contact li:last-child::after{transform:scaleX(1);transition:none}.cue::before{animation:none}.item{opacity:1;transition:none}.btn,.links a,.round{transition:none}}
+@media (prefers-reduced-motion:reduce){#lb,#media img,#media .ph,.bg,.cta,.nav,h1::after{animation:none}.hero .l{animation:none;opacity:1;transform:none;filter:none}.rv{opacity:1;transform:none;transition:none}.item .open{clip-path:none;transition:none}.open img,.open .ph{transform:none;transition:none}.contact li::before,.contact li:last-child::after{transform:scaleX(1);transition:none}.cue::before{animation:none}.item{opacity:1;transition:none}.btn,.links a,.round{transition:none}}
 </style></head><body><template id="tpl">
 <nav class="nav" aria-label="Principal">
   <a class="brand" href="#top">Vinícius</a>
@@ -225,6 +226,7 @@ h2{margin:0;font-weight:300;font-size:clamp(2rem,6vw,3.2rem);letter-spacing:-.04
   function render(){
     photos=state.photos.length?state.photos:EX;
     cols.textContent='';favs=[];
+    var validCount=0;
     photos.forEach(function(p,i){
       var item=document.createElement('div'),open=document.createElement('button'),fav=document.createElement('button');
       item.className='item';open.type='button';open.className='open';if(io)io.observe(item);else item.classList.add('in');
@@ -232,15 +234,18 @@ h2{margin:0;font-weight:300;font-size:clamp(2rem,6vw,3.2rem);letter-spacing:-.04
       if(p.example){
         var ph=document.createElement('span');ph.className='ph';ph.style.cssText='--ar:'+p.ar+';background:'+bg(p);open.appendChild(ph);
       }else{
-        var im=new Image();im.alt=p.c||('Foto '+(i+1));if(p.w&&p.h){im.width=p.w;im.height=p.h;}im.loading='lazy';im.decoding='async';im.src=photoUrl(p);open.appendChild(im);
+        var im=new Image();im.alt='';if(p.w&&p.h){im.width=p.w;im.height=p.h;}im.loading='lazy';im.decoding='async';im.src=photoUrl(p);
+        im.addEventListener('error',function(){item.hidden=true;});
+        open.appendChild(im);
       }
       open.addEventListener('click',function(){openLb(i,open);});
       fav.type='button';fav.className='fav';fav.setAttribute('aria-label','Favoritar foto '+(i+1));
       fav.addEventListener('click',function(){var k=pid(p);liked[k]=!liked[k];saveFavs();paintFav(i);});
       item.appendChild(open);item.appendChild(fav);cols.appendChild(item);
       favs.push(fav);paintFav(i);
+      validCount++;
     });
-    var n=state.photos.length||EX.length;
+    var n=state.photos.length?validCount:EX.length;
     meta.textContent=n+(n===1?' foto':' fotos');
     cover.classList.toggle('photo',state.photos.length>0);
     if(state.photos.length)cover.style.setProperty('--cv','url("'+photoUrl(state.photos[0])+'")');
@@ -253,7 +258,9 @@ h2{margin:0;font-weight:300;font-size:clamp(2rem,6vw,3.2rem);letter-spacing:-.04
     if(p.example){
       var d=document.createElement('div');d.className='ph';d.style.cssText='--ar:'+p.ar+';background:'+bg(p);media.appendChild(d);
     }else{
-      var im=new Image();im.alt=p.c||('Foto '+(cur+1));im.src=photoUrl(p);media.appendChild(im);
+      var im=new Image();im.alt='';im.src=photoUrl(p);
+      im.addEventListener('error',function(){im.hidden=true;});
+      media.appendChild(im);
     }
     pos.textContent=(cur+1)+' / '+photos.length;
     var on=!!liked[pid(p)];
